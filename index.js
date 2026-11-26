@@ -61,53 +61,55 @@ visualyserCanvas.height = 200;
 let animationFrameId;
 
 function drawAnalyser() {
-    animationFrameId = requestAnimationFrame(drawAnalyser);
-    analyser.getByteFrequencyData(dataArray);
+  animationFrameId = requestAnimationFrame(drawAnalyser);
+  analyser.getByteFrequencyData(dataArray);
 
-    const width = visualyserCanvas.width;
-    const height = visualyserCanvas.height;
+  const rect = visualyserCanvas.getBoundingClientRect();
+  const width = rect.width;
+  const height = rect.height;
 
-    canvasCtx.fillStyle = "rgb(0 0 0)";
-    canvasCtx.fillRect(0, 0, width, height);
+  canvasCtx.fillStyle = "rgb(0 0 0)";
+  canvasCtx.fillRect(0, 0, width, height);
 
-    const barCount = 10;
-    const gap = 12;
-    const barWidth = (width - gap * (barCount - 1)) / barCount;
-    
-    const frequencyRanges = [
-        [0, 3],
-        [3, 6],
-        [6, 12],
-        [12, 24],
-        [24, 48],
-        [48, 80],
-        [80, 120],
-        [120, 180],
-        [180, 300],
-        [300, 500]    
-    ];
+  const barCount = 10;
+  const gap = 12;
+  const barWidth = (width - gap * (barCount - 1)) / barCount;
 
-    for (let i = 0; i < barCount; i++) {
-        const [start, end] = frequencyRanges[i];
+  const frequencyRanges = [
+    [0, 3],
+    [3, 6],
+    [6, 12],
+    [12, 24],
+    [24, 48],
+    [48, 80],
+    [80, 120],
+    [120, 180],
+    [180, 300],
+    [300, 500],
+  ];
 
-        let sum = 0;
-        
-        for (let j = start; j < end; j++) {
-            sum += dataArray[j];
-        }
+  for (let i = 0; i < barCount; i++) {
+    const [start, end] = frequencyRanges[i];
 
-        const average = sum / (end - start);
-        const barHeight = Math.max(3, (average / 255) * height);
-        const x = i * (barWidth + gap);
-        const y = height - barHeight;
+    let sum = 0;
 
-        canvasCtx.fillStyle = "#ff2525";
-        canvasCtx.fillRect(x, y, barWidth, barHeight);
+    for (let j = start; j < end; j++) {
+      sum += dataArray[j];
     }
+
+    const average = sum / (end - start);
+    const barHeight = Math.max(3, (average / 255) * height);
+    const x = i * (barWidth + gap);
+    const y = height - barHeight;
+
+    const intensity = average / 255;
+    canvasCtx.fillStyle = `rgb(255 ${Math.floor(37 + intensity * 25)} ${Math.floor(37 + intensity * 25)})`;
+    canvasCtx.fillRect(x, y, barWidth, barHeight);
+  }
 }
 
 function clearCanvas() {
-   canvasCtx.clearRect(0, 0, visualyserCanvas.width, visualyserCanvas.height);
+  canvasCtx.clearRect(0, 0, visualyserCanvas.width, visualyserCanvas.height);
 }
 
 function updateVolume(event) {
@@ -167,9 +169,8 @@ function updateAudioFile(file, from) {
 
 async function play() {
   try {
-
     if (audioContext.state === "suspended") {
-        await audioContext.resume();
+      await audioContext.resume();
     }
 
     clearCanvas();
@@ -185,16 +186,16 @@ async function play() {
 }
 
 function pause() {
-    CONTROLS.playbackBtn.textContent = "play";
-    audio.pause();
-    cancelAnimationFrameHandler();
+  CONTROLS.playbackBtn.textContent = "play";
+  audio.pause();
+  cancelAnimationFrameHandler();
 }
 
 function cancelAnimationFrameHandler() {
-    if (animationFrameId !== undefined) {
-        cancelAnimationFrame(animationFrameId); 
-    }  
-    animationFrameId = undefined;
+  if (animationFrameId !== undefined) {
+    cancelAnimationFrame(animationFrameId);
+  }
+  animationFrameId = undefined;
 }
 
 function playbackToggle() {
@@ -299,17 +300,14 @@ function toggleActiveExampleTrack(clickedElementId) {
 }
 
 CONTROLS.inputFile.addEventListener("change", uploadFile);
-CONTROLS.volumeInput.addEventListener("change", updateVolume);
+CONTROLS.volumeInput.addEventListener("input", updateVolume);
 CONTROLS.playbackBtn.addEventListener("click", playbackToggle);
 CONTROLS.stopBtn.addEventListener("click", stop);
 
 CONTROLS.repeatBtn.addEventListener("click", function () {
   audio.loop = !audio.loop;
-  let text = "Repeat";
-  if (audio.loop === true) {
-    text += ": On";
-  }
-  DOM.repeatDOM.textContent = text;
+  DOM.repeatDOM.textContent = audio.loop ? "Repeat: On" : "Repeat";
+  DOM.repeatDOM.classList.toggle("active", audio.loop);
 });
 
 DOM.inputTrackDOM.addEventListener("click", function () {
@@ -343,6 +341,16 @@ function calculateHoverTime(event) {
   }
 }
 
+function resizeCanvas() {
+  const rect = visualyserCanvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  visualyserCanvas.width = rect.width * dpr;
+  visualyserCanvas.height = rect.height * dpr;
+  canvasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+window.addEventListener("resize", resizeCanvas);
+
 DOM.progressBarContainer.addEventListener("mouseenter", calculateHoverTime);
 DOM.progressBarContainer.addEventListener("mousemove", calculateHoverTime);
 DOM.progressBarContainer.addEventListener("mouseleave", function () {
@@ -366,6 +374,7 @@ DOM.progressBarContainer.addEventListener("click", function (event) {
 
 audio.volume = Number(savedVolumen);
 CONTROLS.volumeInput.value = savedVolumen;
+resizeCanvas();
 configureAudioEvents();
 configureExampleTracks();
 configureExampleTracksInteraction();
