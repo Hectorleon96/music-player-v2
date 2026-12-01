@@ -60,6 +60,44 @@ visualyserCanvas.height = 200;
 
 let animationFrameId;
 
+const proxyHandler = {
+  set: function (_, prop, value) {
+    if (prop === "playback") {
+      CONTROLS.playbackBtn.textContent = value;
+    }
+    if (prop === "currentTime") {
+      DOM.currentTimeDOM.textContent = value;
+    }
+    if (prop === "progressBarIndicator") {
+      DOM.progressBarIndicator.style.width = value;
+    }
+    if (prop === "trackDuration") {
+      DOM.trackDurationDOM.textContent = value;
+    }
+    if (prop === "loop") {
+      DOM.repeatDOM.textContent = value ? "Repeat: On" : "Repeat";
+      DOM.repeatDOM.classList.toggle("active", true);
+    }
+    if (prop === "trackName") {
+      DOM.trackNameDOM.textContent = value;
+    }
+    if (prop === "volume") {
+      CONTROLS.volumeInput.value = value;
+    }
+    if (prop === "selectedTrack") {
+      const isUpload = value === "upload";
+      DOM.inputTrackDOM.dataset.selected = isUpload;
+      [...DOM.exampleTracksList.children].forEach((el) => {
+        el.dataset.selected =
+          !isUpload && el.id === `${TRACK_CLASS_NAME}-${value}`;
+      });
+    }
+    return true;
+  },
+};
+
+const proxy = new Proxy({}, proxyHandler);
+
 function drawAnalyser() {
   animationFrameId = requestAnimationFrame(drawAnalyser);
   analyser.getByteFrequencyData(dataArray);
@@ -116,7 +154,7 @@ function updateVolume(event) {
   const value = event.target.value;
   localStorage.setItem("volume", value);
   audio.volume = Number(value);
-  CONTROLS.volumeInput.value = value;
+  proxy.volume = value;
 }
 
 function isValidFile(file) {
@@ -142,15 +180,9 @@ function loadTrack(file, from) {
     return;
   }
 
-  if (from === "upload") {
-    toggleActiveExampleTrack("");
-    DOM.inputTrackDOM.dataset.selected = "true";
-  } else {
-    DOM.inputTrackDOM.dataset.selected = "false";
-  }
-
-  DOM.progressBarIndicator.style.width = "0%";
-  DOM.trackNameDOM.textContent = file.name;
+  proxy.selectedTrack = from === "upload" ? "upload" : String(file.id);
+  proxy.progressBarIndicator = "0%";
+  proxy.trackName = file.name;
   updateAudioFile(file, from);
   play();
   CONTROLS.playbackBtn.disabled = false;
@@ -175,18 +207,18 @@ async function play() {
 
     clearCanvas();
     await audio.play();
-    CONTROLS.playbackBtn.textContent = "Pause";
+    proxy.playback = "Pause";
     animationFrameId = undefined;
     drawAnalyser();
   } catch (error) {
     console.error("Error al reproducir el audio:", error);
-    CONTROLS.playbackBtn.textContent = "Play";
+    proxy.playback = "Play";
     cancelAnimationFrameHandler();
   }
 }
 
 function pause() {
-  CONTROLS.playbackBtn.textContent = "play";
+  proxy.playback = "Play";
   audio.pause();
   cancelAnimationFrameHandler();
 }
@@ -210,9 +242,9 @@ function playbackToggle() {
 function stop() {
   audio.pause();
   audio.currentTime = 0;
-  CONTROLS.playbackBtn.textContent = "Play";
-  DOM.currentTimeDOM.textContent = "0:00";
-  DOM.progressBarIndicator.style.width = "0%";
+  proxy.playback = "Play";
+  proxy.currentTime = "0:00";
+  proxy.progressBarIndicator = "0%";
   cancelAnimationFrameHandler();
   clearCanvas();
 }
@@ -223,16 +255,16 @@ function configureAudioEvents() {
     const mins = Math.floor(audio.duration / 60);
     const seconds = Math.floor(audio.duration % 60);
     const duration = `${mins}:${seconds}`;
-    DOM.trackDurationDOM.textContent = duration;
+    proxy.trackDuration = duration;
   });
   audio.addEventListener("timeupdate", function () {
     const seconds = audio.currentTime;
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
     const newTime = `${mins}:${secs.toString().padStart(2, "0")}`;
-    DOM.currentTimeDOM.textContent = newTime;
+    proxy.currentTime = newTime;
     const progressBarPorcent = (seconds / audio.duration) * 100;
-    DOM.progressBarIndicator.style.width = `${progressBarPorcent}%`;
+    proxy.progressBarIndicator = `${progressBarPorcent}%`;
   });
   audio.addEventListener("ended", stop);
 }
@@ -281,47 +313,11 @@ function configureExampleTracksInteraction() {
 
     try {
       loadTrack(track, "selection");
-      toggleActiveExampleTrack(trackClicked.id);
-      DOM.inputTrackDOM.dataset.selected = "false";
     } catch (error) {
       console.error("No se pudo cargar la pista:", error);
     }
   });
 }
-
-function toggleActiveExampleTrack(clickedElementId) {
-  [...DOM.exampleTracksList.children].forEach((el) => {
-    if (el.id === clickedElementId) {
-      el.dataset.selected = el.dataset.selected === "true" ? "false" : "true";
-    } else {
-      el.dataset.selected = "false";
-    }
-  });
-}
-
-CONTROLS.inputFile.addEventListener("change", uploadFile);
-CONTROLS.volumeInput.addEventListener("input", updateVolume);
-CONTROLS.playbackBtn.addEventListener("click", playbackToggle);
-CONTROLS.stopBtn.addEventListener("click", stop);
-
-CONTROLS.repeatBtn.addEventListener("click", function () {
-  audio.loop = !audio.loop;
-  DOM.repeatDOM.textContent = audio.loop ? "Repeat: On" : "Repeat";
-  DOM.repeatDOM.classList.toggle("active", audio.loop);
-});
-
-DOM.inputTrackDOM.addEventListener("click", function () {
-  if (uploadedFile) {
-    loadTrack(uploadedFile, "upload");
-    toggleActiveExampleTrack("");
-  }
-});
-
-document.addEventListener("keydown", function (event) {
-  if (event.code !== "Space") return;
-  event.preventDefault();
-  playbackToggle();
-});
 
 function calculateHoverTime(event) {
   if (audio.src) {
@@ -349,6 +345,28 @@ function resizeCanvas() {
   canvasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
+CONTROLS.inputFile.addEventListener("change", uploadFile);
+CONTROLS.volumeInput.addEventListener("input", updateVolume);
+CONTROLS.playbackBtn.addEventListener("click", playbackToggle);
+CONTROLS.stopBtn.addEventListener("click", stop);
+
+CONTROLS.repeatBtn.addEventListener("click", function () {
+  audio.loop = !audio.loop;
+  proxy.loop = audio.loop;
+});
+
+DOM.inputTrackDOM.addEventListener("click", function () {
+  if (uploadedFile) {
+    loadTrack(uploadedFile, "upload");
+  }
+});
+
+document.addEventListener("keydown", function (event) {
+  if (event.code !== "Space") return;
+  event.preventDefault();
+  playbackToggle();
+});
+
 window.addEventListener("resize", resizeCanvas);
 
 DOM.progressBarContainer.addEventListener("mouseenter", calculateHoverTime);
@@ -373,7 +391,7 @@ DOM.progressBarContainer.addEventListener("click", function (event) {
 });
 
 audio.volume = Number(savedVolumen);
-CONTROLS.volumeInput.value = savedVolumen;
+proxy.volume = savedVolumen;
 resizeCanvas();
 configureAudioEvents();
 configureExampleTracks();
