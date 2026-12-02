@@ -10,6 +10,8 @@ const DOM = {
   loopControlsContainer: document.getElementById("loop-container"),
   loopControls: document.getElementById("loop-controls"),
   abLoopAlert: document.getElementById("ab-loop-alert"),
+  abLoopIndicatorA: document.getElementById("ab-loop-indicator-a"),
+  abLoopIndicatorB: document.getElementById("ab-loop-indicator-b"),
 };
 
 const CONTROLS = {
@@ -86,7 +88,7 @@ const proxyHandler = {
     }
     if (prop === "loop") {
       DOM.repeatDOM.textContent = value ? "Repeat: On" : "Repeat";
-      DOM.repeatDOM.classList.toggle("active", true);
+      DOM.repeatDOM.classList.toggle("active", value);
     }
     if (prop === "trackName") {
       DOM.trackNameDOM.textContent = value;
@@ -190,7 +192,28 @@ function updateVolume(event) {
 }
 
 function isValidFile(file) {
-  return file.type.startsWith("audio/");
+  const audioExtensions = [
+    ".mpeg",
+    ".mpg",
+    ".mp2",
+    ".mp3",
+    ".mpga",
+    ".m4a",
+    ".aac",
+    ".wav",
+    ".ogg",
+    ".oga",
+    ".opus",
+    ".flac",
+    ".weba",
+    ".aif",
+    ".aiff",
+  ];
+  const fileName = file.name.toLowerCase();
+  return (
+    file.type.startsWith("audio/") ||
+    audioExtensions.some((extension) => fileName.endsWith(extension))
+  );
 }
 
 function uploadFile(event) {
@@ -293,6 +316,7 @@ function configureAudioEvents() {
     const seconds = Math.floor(audio.duration % 60);
     const duration = `${mins}:${seconds}`;
     proxy.trackDuration = duration;
+    updateABLoopIndicators();
   });
   audio.addEventListener("timeupdate", function () {
     const seconds = audio.currentTime;
@@ -393,12 +417,33 @@ function resizeCanvas() {
 function restartABLoop() {
   abLoopInterval.a = null;
   abLoopInterval.b = null;
+  updateABLoopIndicators();
 }
 
 function clearABLoopInterval() {
   if (abLoopAlertTimeoutId !== undefined) {
     clearTimeout(abLoopAlertTimeoutId);
     abLoopAlertTimeoutId = undefined;
+  }
+}
+
+function updateABLoopIndicators() {
+  const { a, b } = abLoopInterval;
+
+  if (!audio.duration) return;
+
+  if (a !== null) {
+    DOM.abLoopIndicatorA.style.left = `${(a / audio.duration) * 100}%`;
+    DOM.abLoopIndicatorA.hidden = false;
+  } else {
+    DOM.abLoopIndicatorA.hidden = true;
+  }
+
+  if (b !== null) {
+    DOM.abLoopIndicatorB.style.left = `${(b / audio.duration) * 100}%`;
+    DOM.abLoopIndicatorB.hidden = false;
+  } else {
+    DOM.abLoopIndicatorB.hidden = true;
   }
 }
 
@@ -438,6 +483,7 @@ DOM.loopControlsContainer.addEventListener("click", function (event) {
     if (b === null || audio.currentTime < b) {
       abLoopInterval.a = audio.currentTime;
       proxy.abLoop = event.target.value;
+      updateABLoopIndicators();
     } else {
       renderAlert = true;
     }
@@ -445,6 +491,7 @@ DOM.loopControlsContainer.addEventListener("click", function (event) {
     if (a === null || audio.currentTime > a) {
       abLoopInterval.b = audio.currentTime;
       proxy.abLoop = event.target.value;
+      updateABLoopIndicators();
     } else {
       renderAlert = true;
     }
@@ -485,6 +532,13 @@ DOM.progressBarContainer.addEventListener("click", function (event) {
     if (audio.duration && totalWidth > 0) {
       const fraction = relativeX / totalWidth;
       const seconds = fraction * audio.duration;
+
+      if (abLoopInterval.a !== null && abLoopInterval.b !== null) {
+        if (seconds <= abLoopInterval.a || seconds >= abLoopInterval.b) {
+          audio.currentTime = abLoopInterval.a;
+          return;
+        }
+      }
       audio.currentTime = seconds;
     }
   }

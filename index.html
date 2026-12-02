@@ -20,7 +20,11 @@
           <div>
             <h2>Select a track from your library</h2>
 
-            <input type="file" id="input-file" accept="audio/*" />
+            <input
+              type="file"
+              id="input-file"
+              accept="audio/*,.mpeg,.mpg,.mp2,.mp3,.mpga,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.weba,.aif,.aiff"
+            />
 
             <div id="input-track-container" class="example-track-container">
               <h3 class="input-track-title"></h3>
@@ -81,6 +85,18 @@
         <div class="content-wrapper">
           <div id="progress-bar-container">
             <div id="progress-bar-indicator"></div>
+
+            <div
+              id="ab-loop-indicator-a"
+              class="ab-loop-indicator ab-loop-indicator-a"
+              hidden
+            ></div>
+
+            <div
+              id="ab-loop-indicator-b"
+              class="ab-loop-indicator ab-loop-indicator-b"
+              hidden
+            ></div>
           </div>
 
           <div id="controls" class="controls">
