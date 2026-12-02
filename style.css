@@ -61,6 +61,10 @@ header h1::before {
   background: var(--accent);
 }
 
+h2 {
+  font-size: 1.2rem;
+}
+
 /* MAIN LAYOUT */
 
 main {
@@ -88,7 +92,7 @@ p:is(.example-track-artist) {
 
 #player-section > div:first-child > h2,
 #example-tracks h2 {
-  font-size: 1rem;
+  font-size: 0.9rem;
   font-weight: 600;
   margin: 0 0 1rem;
   letter-spacing: -0.2px;
@@ -142,7 +146,7 @@ p:is(.example-track-artist) {
   height: 1px;
   flex-shrink: 0;
   background: var(--border);
-  margin: 2rem 0;
+  margin: 1rem 0;
 }
 
 /* TRACK LIBRARY */
@@ -332,6 +336,26 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.loop-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  max-width: 768px;
+}
+
+.loop-controls {
+  display: flex;
+  gap: 4px;
+}
+
+.loop-control[data-active="true"] {
+  background: #252020;
+  border-color: var(--accent);
+  color: white;
+}
+
 #playback-toggle {
   min-width: 85px;
   background: var(--accent);
@@ -430,6 +454,12 @@ button:disabled {
   #visualyser-canvas {
     height: 150px;
     flex-basis: 150px;
+  }
+}
+
+@media (min-width: 769px) {
+  .loop-container {
+    max-width: 400px;
   }
 }
 
