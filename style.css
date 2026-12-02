@@ -1,5 +1,5 @@
 :root {
-  --header-height: 58px;
+  --header-height: 45px;
   --controls-height: 100px;
 
   --bg: #030303;
@@ -38,7 +38,7 @@ header {
   height: var(--header-height);
   display: flex;
   align-items: center;
-  padding: 0 2rem;
+  padding: 0;
   background: #101010;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
@@ -61,6 +61,10 @@ header h1::before {
   background: var(--accent);
 }
 
+h2 {
+  font-size: 1.2rem;
+}
+
 /* MAIN LAYOUT */
 
 main {
@@ -74,9 +78,18 @@ main {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 2rem 3rem;
+  padding: 0;
   display: flex;
   flex-direction: column;
+}
+
+.player-content {
+  flex: 1;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-top: 2rem;
+  padding-bottom: 1.5rem;
 }
 
 h2:is(#track-name),
@@ -88,7 +101,7 @@ p:is(.example-track-artist) {
 
 #player-section > div:first-child > h2,
 #example-tracks h2 {
-  font-size: 1rem;
+  font-size: 0.9rem;
   font-weight: 600;
   margin: 0 0 1rem;
   letter-spacing: -0.2px;
@@ -142,7 +155,7 @@ p:is(.example-track-artist) {
   height: 1px;
   flex-shrink: 0;
   background: var(--border);
-  margin: 2rem 0;
+  margin: 1rem 0;
 }
 
 /* TRACK LIBRARY */
@@ -234,6 +247,7 @@ p:is(.example-track-artist) {
   background: #424242;
   cursor: pointer;
   transition: height 150ms ease;
+  border-radius: 0;
 }
 
 #progress-bar-container:hover {
@@ -245,6 +259,43 @@ p:is(.example-track-artist) {
   height: 100%;
   background: var(--accent);
   transition: width 100ms linear;
+}
+
+.ab-loop-indicator {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ab-loop-indicator-a {
+  background: white;
+}
+
+.ab-loop-indicator-b {
+  background: var(--accent);
+}
+
+.ab-loop-indicator::after {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.ab-loop-indicator-a::after {
+  content: "A";
+  color: white;
+}
+
+.ab-loop-indicator-b::after {
+  content: "B";
+  color: var(--accent);
 }
 
 /* TIME TOOLTIP */
@@ -279,9 +330,9 @@ p:is(.example-track-artist) {
   min-height: var(--controls-height);
   flex-shrink: 0;
 
-  padding: 0 2rem;
+  padding: 0;
   background: #111;
-  border-top: 1px solid var(--border);
+  border-top: none;
 }
 
 .control {
@@ -330,6 +381,50 @@ button:active:not(:disabled) {
 button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* LOOP CONTROLS */
+
+#loop-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  max-width: 768px;
+}
+
+#loop-container > div:first-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 52px;
+}
+
+#loop-container h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+#ab-loop-alert {
+  min-height: 16px;
+  font-size: 12px;
+  color: var(--accent);
+}
+
+#ab-loop-alert[hidden] {
+  display: none;
+}
+
+#loop-controls {
+  display: flex;
+  gap: 4px;
+}
+
+.loop-control[data-active="true"] {
+  background: #252020;
+  border-color: var(--accent);
+  color: white;
 }
 
 #playback-toggle {
@@ -399,6 +494,19 @@ button:disabled {
   color: #ff5555;
 }
 
+/* BOTTOM PLAYER */
+
+.player-bottom {
+  flex-shrink: 0;
+  background: #111;
+  border-top: 1px solid var(--border);
+}
+
+.player-bottom .content-wrapper {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 /* SCROLLBAR */
 
 #player-section::-webkit-scrollbar {
@@ -410,17 +518,41 @@ button:disabled {
   border-radius: 10px;
 }
 
+/* GLOBAL CONTENT WIDTH */
+
+:root {
+  --content-width: 1200px;
+  --content-padding: 32px;
+}
+
+.content-wrapper {
+  width: min(100%, var(--content-width) + (var(--content-padding) * 2));
+  margin-inline: auto;
+  padding-inline: var(--content-padding);
+}
+
+/* HEADER CONTENT */
+
+.header-content {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
 /* TABLET */
 
 @media (max-width: 768px) {
-  #player-section {
-    padding: 1.5rem;
+  :root {
+    --content-padding: 24px;
+  }
+
+  .player-content {
+    padding-top: 1.5rem;
   }
 
   .controls {
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 1rem;
-    padding-inline: 1.2rem;
   }
 
   #volumen-input {
@@ -438,20 +570,21 @@ button:disabled {
 @media (max-width: 520px) {
   :root {
     --controls-height: 82px;
+    --content-padding: 16px;
   }
 
   header {
-    padding: 0 1rem;
+    padding: 0;
   }
 
-  #player-section {
-    padding: 1.2rem 1rem;
+  .player-content {
+    padding-top: 1.2rem;
+    padding-bottom: 1rem;
   }
 
   .controls {
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px;
-    padding-inline: 10px;
   }
 
   .control {
@@ -480,104 +613,5 @@ button:disabled {
   #visualyser-canvas {
     height: 120px;
     flex-basis: 120px;
-  }
-}
-
-/* Global content width */
-
-:root {
-  --content-width: 1200px;
-  --content-padding: 32px;
-}
-
-/* Shared centered container */
-
-.content-wrapper {
-  width: min(100%, var(--content-width) + (var(--content-padding) * 2));
-
-  margin-inline: auto;
-  padding-inline: var(--content-padding);
-}
-
-/* Header */
-
-header {
-  padding: 0;
-}
-
-.header-content {
-  height: 100%;
-  display: flex;
-  align-items: center;
-}
-
-/* Player section */
-
-#player-section {
-  padding: 0;
-  overflow-y: auto;
-}
-
-.player-content {
-  flex: 1;
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  padding-top: 2rem;
-  padding-bottom: 1.5rem;
-}
-
-/* Bottom player */
-
-.player-bottom {
-  flex-shrink: 0;
-  background: #111;
-  border-top: 1px solid var(--border);
-}
-
-.player-bottom .content-wrapper {
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-.controls {
-  padding-inline: 0;
-  border-top: none;
-}
-
-/* Progress bar stays full width of content */
-
-#progress-bar-container {
-  border-radius: 0;
-}
-
-/* Responsive */
-
-@media (max-width: 768px) {
-  :root {
-    --content-padding: 24px;
-  }
-
-  .player-content {
-    padding-top: 1.5rem;
-  }
-
-  .controls {
-    padding-inline: 0;
-  }
-}
-
-@media (max-width: 520px) {
-  :root {
-    --content-padding: 16px;
-  }
-
-  .player-content {
-    padding-top: 1.2rem;
-    padding-bottom: 1rem;
-  }
-
-  .controls {
-    gap: 8px;
   }
 }
