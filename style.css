@@ -336,7 +336,7 @@ button:disabled {
   cursor: not-allowed;
 }
 
-.loop-container {
+#loop-container {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -345,7 +345,12 @@ button:disabled {
   max-width: 768px;
 }
 
-.loop-controls {
+#ab-loop-alert {
+  font-size: 14px;
+  color: var(--accent);
+}
+
+#loop-controls {
   display: flex;
   gap: 4px;
 }
@@ -458,7 +463,7 @@ button:disabled {
 }
 
 @media (min-width: 769px) {
-  .loop-container {
+  #loop-container {
     max-width: 400px;
   }
 }

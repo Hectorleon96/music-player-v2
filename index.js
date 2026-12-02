@@ -7,6 +7,9 @@ const DOM = {
   exampleTracksList: document.getElementById("example-tracks-list"),
   progressBarContainer: document.getElementById("progress-bar-container"),
   progressBarIndicator: document.getElementById("progress-bar-indicator"),
+  loopControlsContainer: document.getElementById("loop-container"),
+  loopControls: document.getElementById("loop-controls"),
+  abLoopAlert: document.getElementById("ab-loop-alert"),
 };
 
 const CONTROLS = {
@@ -34,7 +37,6 @@ const TRACKS_EXAMPLES = [
 
 const TRACK_CLASS_NAME = "track-item";
 
-let uploadedFile;
 const audio = new Audio();
 const savedVolumen = localStorage.getItem("volume") || "0.50";
 
@@ -58,7 +60,15 @@ const canvasCtx = visualyserCanvas.getContext("2d");
 visualyserCanvas.width = 500;
 visualyserCanvas.height = 200;
 
+let uploadedFile;
 let animationFrameId;
+let abLoopAlertTimeoutId;
+
+// A - B loop isn't part of the Audio constructor, I need a custom implementation.
+const abLoopInterval = {
+  a: null,
+  b: null,
+};
 
 const proxyHandler = {
   set: function (_, prop, value) {
@@ -87,11 +97,33 @@ const proxyHandler = {
     if (prop === "selectedTrack") {
       const isUpload = value === "upload";
       DOM.inputTrackDOM.dataset.selected = isUpload;
-      [...DOM.exampleTracksList.children].forEach((el) => {
+      [...DOM.exampleTracksList.children].forEach(function (el) {
         el.dataset.selected =
           !isUpload && el.id === `${TRACK_CLASS_NAME}-${value}`;
       });
     }
+    if (prop === "abLoop") {
+      if (value === "0") {
+        [...DOM.loopControls.children].forEach(function (el) {
+          el.dataset.active = "false";
+        });
+      } else {
+        [...DOM.loopControls.children].forEach(function (el) {
+          if (el.value === value) {
+            el.dataset.active = "true";
+          }
+        });
+      }
+    }
+
+    if (prop === "abLoopAlert") {
+      if (value === "hide") {
+        DOM.abLoopAlert.hidden = true;
+      } else {
+        DOM.abLoopAlert.hidden = false;
+      }
+    }
+
     return true;
   },
 };
@@ -180,6 +212,9 @@ function loadTrack(file, from) {
     return;
   }
 
+  restartABLoop();
+  clearABLoopInterval();
+  proxy.abLoop = "0";
   proxy.selectedTrack = from === "upload" ? "upload" : String(file.id);
   proxy.progressBarIndicator = "0%";
   proxy.trackName = file.name;
@@ -245,6 +280,8 @@ function stop() {
   proxy.playback = "Play";
   proxy.currentTime = "0:00";
   proxy.progressBarIndicator = "0%";
+  clearABLoopInterval();
+  restartABLoop();
   cancelAnimationFrameHandler();
   clearCanvas();
 }
@@ -259,6 +296,14 @@ function configureAudioEvents() {
   });
   audio.addEventListener("timeupdate", function () {
     const seconds = audio.currentTime;
+
+    if (abLoopInterval.a !== null && abLoopInterval.b !== null) {
+      if (seconds > abLoopInterval.a && seconds >= abLoopInterval.b) {
+        audio.currentTime = abLoopInterval.a;
+        return;
+      }
+    }
+
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
     const newTime = `${mins}:${secs.toString().padStart(2, "0")}`;
@@ -345,6 +390,18 @@ function resizeCanvas() {
   canvasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
+function restartABLoop() {
+  abLoopInterval.a = null;
+  abLoopInterval.b = null;
+}
+
+function clearABLoopInterval() {
+  if (abLoopAlertTimeoutId !== undefined) {
+    clearTimeout(abLoopAlertTimeoutId);
+    abLoopAlertTimeoutId = undefined;
+  }
+}
+
 CONTROLS.inputFile.addEventListener("change", uploadFile);
 CONTROLS.volumeInput.addEventListener("input", updateVolume);
 CONTROLS.playbackBtn.addEventListener("click", playbackToggle);
@@ -358,6 +415,49 @@ CONTROLS.repeatBtn.addEventListener("click", function () {
 DOM.inputTrackDOM.addEventListener("click", function () {
   if (uploadedFile) {
     loadTrack(uploadedFile, "upload");
+  }
+});
+
+DOM.loopControlsContainer.addEventListener("click", function (event) {
+  const clickedBtn = event.target.closest(".loop-control");
+  if (clickedBtn === null) {
+    return;
+  }
+  const value = clickedBtn.value;
+  if (value === "0") {
+    proxy.abLoop = event.target.value;
+    clearABLoopInterval();
+    restartABLoop();
+    return;
+  }
+
+  let renderAlert = false;
+  const { a, b } = abLoopInterval;
+
+  if (value === "a") {
+    if (b === null || audio.currentTime < b) {
+      abLoopInterval.a = audio.currentTime;
+      proxy.abLoop = event.target.value;
+    } else {
+      renderAlert = true;
+    }
+  } else {
+    if (a === null || audio.currentTime > a) {
+      abLoopInterval.b = audio.currentTime;
+      proxy.abLoop = event.target.value;
+    } else {
+      renderAlert = true;
+    }
+  }
+
+  if (renderAlert === true) {
+    proxy.abLoopAlert = "show";
+    abLoopAlertTimeoutId = setTimeout(function () {
+      proxy.abLoopAlert = "hide";
+    }, 5000);
+  } else {
+    clearABLoopInterval();
+    proxy.abLoopAlert = "hide";
   }
 });
 

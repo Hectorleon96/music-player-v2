@@ -50,13 +50,16 @@
 
           <div class="separator"></div>
 
-          <div class="loop-container">
-            <h2>Loop</h2>
-            <div class="loop-controls">
-              <button class="loop-control">A</button>
-              <button class="loop-control">B</button>
+          <div id="loop-container">
+            <div>
+              <h2>Loop</h2>
+              <span id="ab-loop-alert" hidden>Can't set loop point here.</span>
             </div>
-            <button>X</button>
+            <div id="loop-controls">
+              <button class="loop-control" value="a">A</button>
+              <button class="loop-control" value="b">B</button>
+            </div>
+            <button class="loop-control" value="0">X</button>
           </div>
 
           <canvas id="visualyser-canvas" width="500" height="200"></canvas>
